@@ -2,1012 +2,996 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>マイカレンダー</title>
-  <!-- ファビコン・ホーム画面アイコン -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>マイカレンダー | スケジュール管理</title>
+  <!-- ファビコン / Apple Touch Icon -->
   <link rel="icon" type="image/webp" href="https://i.ibb.co/CpDTXXcM/icon-192.webp">
   <link rel="apple-touch-icon" href="https://i.ibb.co/CpDTXXcM/icon-192.webp">
   <!-- PWA設定 -->
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#4f46e5">
-  <style>
-    :root {
-      --primary: #4f46e5;
-      --primary-hover: #4338ca;
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --text: #1e293b;
-      --text-muted: #64748b;
-      --border: #e2e8f0;
-      --sunday: #ef4444;
-      --saturday: #3b82f6;
-      --today-bg: #eef2ff;
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+            }
+          }
+        }
+      }
     }
-
+  </script>
+  <style>
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* タップ時のハイライト消去 */
     * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
       -webkit-tap-highlight-color: transparent;
     }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* ヘッダー */
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-      gap: 8px;
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .month-title {
-      font-size: 1.2rem;
-      font-weight: 700;
-      min-width: 115px;
-    }
-
-    .nav-btns {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 0.9rem;
-      font-weight: 500;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    button:hover {
-      background: #f1f5f9;
-    }
-
-    button.primary {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    button.primary:hover {
-      background: var(--primary-hover);
-    }
-
-    button.danger {
-      background: #fee2e2;
-      color: #dc2626;
-      border-color: #fecaca;
-    }
-
-    button.danger:hover {
-      background: #fecaca;
-    }
-
-    #installBtn {
-      display: none;
-      background: #10b981;
-      color: #fff;
-      border-color: #10b981;
-      font-size: 0.82rem;
-      padding: 6px 10px;
-    }
-
-    #installBtn:hover {
-      background: #059669;
-    }
-
-    /* メインレイアウト */
-    main {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-      position: relative;
-    }
-
-    /* カレンダー領域 */
-    .calendar-container {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      background: var(--surface);
-      overflow: hidden;
-    }
-
-    .weekdays {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      border-bottom: 1px solid var(--border);
-      background: #f8fafc;
-      flex-shrink: 0;
-    }
-
-    .weekday {
-      text-align: center;
-      padding: 8px 0;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .weekday.sun { color: var(--sunday); }
-    .weekday.sat { color: var(--saturday); }
-
-    .days-grid {
-      flex: 1;
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      grid-auto-rows: 1fr;
-      overflow-y: auto;
-    }
-
+    /* カレンダーマスのホバー・アクティブ */
     .day-cell {
-      border-right: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      padding: 4px;
-      display: flex;
-      flex-direction: column;
-      cursor: pointer;
-      min-height: 70px;
-      overflow: hidden;
-      transition: background 0.1s;
+      transition: background-color 0.15s ease, transform 0.1s ease;
     }
-
-    .day-cell:nth-child(7n) {
-      border-right: none;
+    .day-cell:active {
+      transform: scale(0.98);
     }
-
-    .day-cell:hover {
-      background: #f8fafc;
+    /* モーダル/ボトムシートのアニメーション */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
     }
-
-    .day-cell.other-month {
-      background: #f8fafc;
-      opacity: 0.45;
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
-
-    .day-cell.selected {
-      background: #eef2ff;
-      outline: 2px solid var(--primary);
-      outline-offset: -2px;
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-
-    .day-number {
-      font-size: 0.8rem;
-      font-weight: 600;
-      width: 24px;
-      height: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-      margin-bottom: 2px;
-    }
-
-    .day-cell.sun .day-number { color: var(--sunday); }
-    .day-cell.sat .day-number { color: var(--saturday); }
-
-    .day-cell.today .day-number {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .day-events {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      overflow: hidden;
-    }
-
-    .event-pill {
-      font-size: 0.7rem;
-      color: #fff;
-      padding: 1px 4px;
-      border-radius: 4px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      line-height: 1.3;
-    }
-
-    .more-pill {
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      padding-left: 2px;
-    }
-
-    /* サイドパネル（PC用） / ボトムシート（スマホ用） */
-    .side-panel {
-      width: 340px;
-      border-left: 1px solid var(--border);
-      background: var(--surface);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-    }
-
-    .panel-header {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .panel-date {
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-
-    .close-panel-btn {
-      display: none;
-      border: none;
-      background: transparent;
-      font-size: 1.3rem;
-      padding: 2px 8px;
-      color: var(--text-muted);
-    }
-
-    .panel-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .empty-msg {
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      text-align: center;
-      padding: 24px 0;
-    }
-
-    .event-card {
-      border: 1px solid var(--border);
-      border-left: 5px solid var(--primary);
-      border-radius: 8px;
-      padding: 10px 12px;
-      background: #fff;
-      cursor: pointer;
-      transition: transform 0.1s, box-shadow 0.1s;
-    }
-
-    .event-card:hover {
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-    }
-
-    .event-card-title {
-      font-weight: 600;
-      font-size: 0.95rem;
-      margin-bottom: 4px;
-    }
-
-    .event-card-meta {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .repeat-badge {
-      background: #f1f5f9;
-      color: #475569;
-      padding: 1px 6px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-    }
-
-    .event-card-memo {
-      font-size: 0.82rem;
-      color: #475569;
-      margin-top: 6px;
-      white-space: pre-wrap;
-    }
-
-    .panel-footer {
-      padding: 12px 16px;
-      border-top: 1px solid var(--border);
-    }
-
-    .add-btn-full {
-      width: 100%;
-      padding: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
-    }
-
-    /* モーダル（予定入力・編集） */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 16px;
-    }
-
-    .modal-overlay.open {
-      display: flex;
-    }
-
-    .modal {
-      background: var(--surface);
-      width: 100%;
-      max-width: 420px;
-      border-radius: 14px;
-      overflow: hidden;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
-      display: flex;
-      flex-direction: column;
-      max-height: 90dvh;
-    }
-
-    .modal-header {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-weight: 700;
-      font-size: 1.05rem;
-    }
-
-    .modal-body {
-      padding: 16px 18px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .form-group label {
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    input[type="text"],
-    input[type="date"],
-    input[type="time"],
-    select,
-    textarea {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-family: inherit;
-      font-size: 0.95rem;
-      color: var(--text);
-      background: #fff;
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 68px;
-    }
-
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-
-    .time-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .color-picker {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .color-swatch {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      cursor: pointer;
-      border: 3px solid transparent;
-      transition: transform 0.1s;
-    }
-
-    .color-swatch.active {
-      border-color: #1e293b;
-      transform: scale(1.1);
-    }
-
-    .modal-footer {
-      padding: 12px 18px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .modal-footer-right {
-      display: flex;
-      gap: 8px;
-      margin-left: auto;
-    }
-
-    /* スマホ用ボトムシート */
-    @media (max-width: 768px) {
-      .side-panel {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        width: 100%;
-        max-height: 65dvh;
-        border-left: none;
-        border-top: 1px solid var(--border);
-        border-radius: 16px 16px 0 0;
-        box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.12);
-        transform: translateY(105%);
-        transition: transform 0.25s ease;
-        z-index: 50;
-      }
-
-      .side-panel.open {
-        transform: translateY(0);
-      }
-
-      .close-panel-btn {
-        display: block;
-      }
-
-      .day-cell {
-        min-height: 58px;
-        padding: 2px;
-      }
-
-      .event-pill {
-        font-size: 0.62rem;
-        padding: 1px 2px;
-      }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
     }
   </style>
 </head>
-<body>
-  <header>
-    <div class="header-left">
-      <div class="month-title" id="monthTitle"></div>
-      <div class="nav-btns">
-        <button id="prevMonthBtn" aria-label="前月">◀</button>
-        <button id="todayBtn">今日</button>
-        <button id="nextMonthBtn" aria-label="翌月">▶</button>
+<body class="bg-[#f8fafc] text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <!-- ロゴ・タイトル -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 truncate hidden md:block">マイカレンダー</h1>
+      </div>
+
+      <!-- 月移動コントロール -->
+      <div class="flex items-center gap-1.5 sm:gap-3">
+        <button id="btn-today" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 active:bg-slate-100 transition shadow-sm">
+          今日
+        </button>
+        <div class="flex items-center bg-slate-100 rounded-lg p-0.5">
+          <button id="btn-prev-month" aria-label="前月" class="px-2 py-1 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-white rounded-md transition">
+            ◀
+          </button>
+          <h2 id="current-month-label" class="px-2 sm:px-4 text-sm sm:text-lg font-bold text-slate-800 min-w-[100px] sm:min-w-[130px] text-center select-none">
+            2026年 12月
+          </h2>
+          <button id="btn-next-month" aria-label="翌月" class="px-2 py-1 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-white rounded-md transition">
+            ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- 右側アクションボタン群 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- PWAインストールボタン（対応ブラウザのみ表示） -->
+        <button id="btn-install" class="hidden items-center gap-1 px-2.5 sm:px-3 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition">
+          ＋ アプリ化
+        </button>
+        <!-- クイック追加ボタン -->
+        <button id="btn-quick-add" class="flex items-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-xs sm:text-sm font-medium rounded-xl shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+          </svg>
+          <span class="hidden sm:inline">予定を追加</span>
+        </button>
       </div>
     </div>
-    <button id="installBtn">＋ アプリ化</button>
   </header>
 
-  <main>
-    <div class="calendar-container">
-      <div class="weekdays">
-        <div class="weekday sun">日</div>
-        <div class="weekday">月</div>
-        <div class="weekday">火</div>
-        <div class="weekday">水</div>
-        <div class="weekday">木</div>
-        <div class="weekday">金</div>
-        <div class="weekday sat">土</div>
-      </div>
-      <div class="days-grid" id="daysGrid"></div>
-    </div>
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-6 lg:px-8 py-3 sm:py-6 flex flex-col lg:flex-row gap-6">
 
-    <aside class="side-panel" id="sidePanel">
-      <div class="panel-header">
-        <div class="panel-date" id="panelDate"></div>
-        <button class="close-panel-btn" id="closePanelBtn" aria-label="閉じる">×</button>
+    <!-- 左側: カレンダーグリッド -->
+    <section class="flex-1 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+      <!-- 曜日ヘッダー (日曜始まり) -->
+      <div class="grid grid-cols-7 border-b border-slate-200 bg-slate-50/80 text-xs sm:text-sm font-semibold text-center py-2.5 select-none">
+        <div class="text-rose-500">日</div>
+        <div class="text-slate-600">月</div>
+        <div class="text-slate-600">火</div>
+        <div class="text-slate-600">水</div>
+        <div class="text-slate-600">木</div>
+        <div class="text-slate-600">金</div>
+        <div class="text-blue-500">土</div>
       </div>
-      <div class="panel-body" id="panelBody"></div>
-      <div class="panel-footer">
-        <button class="primary add-btn-full" id="openAddModalBtn">＋ この日に予定を追加</button>
+
+      <!-- 日付セルグリッド (JSで生成) -->
+      <div id="calendar-grid" class="grid grid-cols-7 flex-1 auto-rows-fr divide-x divide-y divide-slate-100">
+        <!-- 動的に挿入 -->
+      </div>
+    </section>
+
+    <!-- 右側: PC用サイドパネル (lg以上で常時表示) -->
+    <aside id="desktop-panel" class="hidden lg:flex flex-col w-96 shrink-0 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden max-h-[calc(100vh-7.5rem)] sticky top-20">
+      <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500" id="desktop-panel-weekday">曜日</p>
+          <h3 class="text-xl font-bold text-slate-900" id="desktop-panel-date">日付を選択</h3>
+        </div>
+        <button id="desktop-add-btn" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg transition shadow-sm flex items-center gap-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+          </svg>
+          追加
+        </button>
+      </div>
+      <div id="desktop-event-list" class="p-4 overflow-y-auto flex-1 space-y-3">
+        <!-- 選択日の予定一覧がここに表示される -->
       </div>
     </aside>
+
   </main>
 
-  <!-- 予定入力・編集モーダル -->
-  <div class="modal-overlay" id="eventModal">
-    <div class="modal">
-      <div class="modal-header">
-        <span id="modalTitle">予定を追加</span>
-        <button id="closeModalBtn" style="border:none;background:transparent;font-size:1.3rem;padding:0 6px;">×</button>
+  <!-- スマホ・タブレット用 日付詳細ボトムシート / モーダル -->
+  <div id="day-modal-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden lg:hidden animate-fade-in">
+    <div id="day-modal-sheet" class="fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col animate-slide-up">
+      <!-- ドラッグハンドル装飾 -->
+      <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mt-3 mb-1"></div>
+      <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500" id="mobile-modal-weekday">曜日</p>
+          <h3 class="text-xl font-bold text-slate-900" id="mobile-modal-date">日付</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="mobile-add-btn" class="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-xl shadow-sm flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+            </svg>
+            予定追加
+          </button>
+          <button id="mobile-close-btn" class="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
       </div>
-      <form id="eventForm">
-        <div class="modal-body">
-          <div class="form-group">
-            <label for="evTitle">タイトル（必須）</label>
-            <input type="text" id="evTitle" required placeholder="例：歯医者、ミーティング">
-          </div>
+      <div id="mobile-event-list" class="p-5 overflow-y-auto flex-1 space-y-3 pb-8">
+        <!-- スマホ用予定一覧 -->
+      </div>
+    </div>
+  </div>
 
-          <div class="form-group">
-            <label for="evDate">日付</label>
-            <input type="date" id="evDate" required>
-          </div>
+  <!-- 予定追加・編集フォームモーダル (PC/スマホ共通) -->
+  <div id="event-form-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h3 id="form-modal-title" class="text-lg font-bold text-slate-900">予定を追加</h3>
+        <button type="button" id="form-close-btn" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-200/60 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
 
-          <label class="checkbox-row">
-            <input type="checkbox" id="evAllDay">
-            終日
+      <form id="event-form" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="event-id">
+
+        <!-- タイトル -->
+        <div>
+          <label for="event-title" class="block text-sm font-semibold text-slate-700 mb-1">
+            タイトル <span class="text-rose-500">*</span>
           </label>
+          <input type="text" id="event-title" required placeholder="例：歯医者、ミーティング、買い物"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-slate-900">
+        </div>
 
-          <div class="time-row" id="timeRow">
-            <div class="form-group">
-              <label for="evStart">開始時間</label>
-              <input type="time" id="evStart" value="09:00">
-            </div>
-            <div class="form-group">
-              <label for="evEnd">終了時間</label>
-              <input type="time" id="evEnd" value="10:00">
-            </div>
+        <!-- 日付 -->
+        <div>
+          <label for="event-date" class="block text-sm font-semibold text-slate-700 mb-1">日付</label>
+          <input type="date" id="event-date" required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-slate-900">
+        </div>
+
+        <!-- 終日チェックボックス -->
+        <div class="flex items-center justify-between py-1">
+          <span class="text-sm font-semibold text-slate-700">終日</span>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="event-allday" class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-brand-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+          </label>
+        </div>
+
+        <!-- 時間指定 -->
+        <div id="time-inputs-container" class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="event-start-time" class="block text-xs font-semibold text-slate-600 mb-1">開始時間</label>
+            <input type="time" id="event-start-time" value="09:00"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-slate-900">
           </div>
-
-          <div class="form-group">
-            <label for="evRepeat">繰り返し</label>
-            <select id="evRepeat">
-              <option value="none">繰り返さない</option>
-              <option value="daily">毎日</option>
-              <option value="weekly">毎週</option>
-              <option value="monthly">毎月</option>
-              <option value="yearly">毎年</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>カラー</label>
-            <div class="color-picker" id="colorPicker"></div>
-          </div>
-
-          <div class="form-group">
-            <label for="evMemo">メモ</label>
-            <textarea id="evMemo" placeholder="場所や持ち物など"></textarea>
+          <div>
+            <label for="event-end-time" class="block text-xs font-semibold text-slate-600 mb-1">終了時間</label>
+            <input type="time" id="event-end-time" value="10:00"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-slate-900">
           </div>
         </div>
 
-        <div class="modal-footer">
-          <button type="button" class="danger" id="deleteBtn" style="display:none;">削除</button>
-          <div class="modal-footer-right">
-            <button type="button" id="cancelModalBtn">キャンセル</button>
-            <button type="submit" class="primary">保存</button>
+        <!-- 繰り返し設定 -->
+        <div>
+          <label for="event-repeat" class="block text-sm font-semibold text-slate-700 mb-1">繰り返し</label>
+          <select id="event-repeat"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-white text-slate-900">
+            <option value="none">繰り返さない</option>
+            <option value="daily">毎日</option>
+            <option value="weekly">毎週</option>
+            <option value="monthly">毎月</option>
+            <option value="yearly">毎年</option>
+          </select>
+        </div>
+
+        <!-- カラーラベル -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-2">カラーラベル</label>
+          <div class="flex items-center gap-3 flex-wrap" id="color-picker">
+            <!-- JSでラジオボタンを配置 -->
           </div>
+        </div>
+
+        <!-- メモ -->
+        <div>
+          <label for="event-memo" class="block text-sm font-semibold text-slate-700 mb-1">メモ（任意）</label>
+          <textarea id="event-memo" rows="2" placeholder="場所や持ち物など"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-slate-900 resize-none"></textarea>
+        </div>
+
+        <!-- ボタンエリア -->
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" id="form-cancel-btn" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+            キャンセル
+          </button>
+          <button type="submit" class="px-6 py-2.5 text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 active:bg-brand-800 rounded-xl shadow-sm transition">
+            保存する
+          </button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- 削除確認カスタムモーダル (alert/confirm代替) -->
+  <div id="delete-modal-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[60] hidden items-center justify-center p-4 animate-fade-in">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center space-y-4">
+      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+        </svg>
+      </div>
+      <div>
+        <h4 class="text-lg font-bold text-slate-900">予定を削除しますか？</h4>
+        <p id="delete-modal-desc" class="text-sm text-slate-500 mt-1">この操作は取り消せません。</p>
+      </div>
+      <div class="flex gap-2.5 pt-2">
+        <button id="delete-cancel-btn" class="flex-1 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+          キャンセル
+        </button>
+        <button id="delete-confirm-btn" class="flex-1 py-2.5 text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition">
+          削除する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-lg z-[70] hidden items-center gap-2 transition-opacity duration-300">
+    <span id="toast-message">保存しました</span>
+  </div>
+
   <script>
+    /**
+     * 日本語インタラクティブカレンダー アプリケーション
+     * データの永続化には localStorage を使用します。
+     */
     const STORAGE_KEY = 'my_calendar_events_v1';
-    const COLORS = ['#4f46e5', '#ef4444', '#f59e0b', '#10b981', '#0ea5e9', '#ec4899'];
+
+    // カラーラベルの定義（6色）
+    const COLOR_OPTIONS = [
+      { id: 'indigo',  name: 'インディゴ', bg: 'bg-indigo-600',  light: 'bg-indigo-100',  text: 'text-indigo-700' },
+      { id: 'rose',    name: 'ローズ',     bg: 'bg-rose-500',    light: 'bg-rose-100',    text: 'text-rose-700' },
+      { id: 'emerald', name: 'グリーン',   bg: 'bg-emerald-500', light: 'bg-emerald-100', text: 'text-emerald-700' },
+      { id: 'amber',   name: 'アンバー',   bg: 'bg-amber-500',   light: 'bg-amber-100',   text: 'text-amber-700' },
+      { id: 'sky',     name: 'スカイ',     bg: 'bg-sky-500',     light: 'bg-sky-100',     text: 'text-sky-700' },
+      { id: 'purple',  name: 'パープル',   bg: 'bg-purple-500',  light: 'bg-purple-100',  text: 'text-purple-700' }
+    ];
+
     const REPEAT_LABELS = {
-      none: '',
+      none: '繰り返しなし',
       daily: '毎日',
       weekly: '毎週',
       monthly: '毎月',
       yearly: '毎年'
     };
 
-    let events = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    const today = new Date();
-    let currentYear = today.getFullYear();
-    let currentMonth = today.getMonth();
-    let selectedDateStr = formatDate(today);
-    let editingEventId = null;
-    let selectedColor = COLORS[0];
+    const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
-    // DOM要素
-    const monthTitle = document.getElementById('monthTitle');
-    const daysGrid = document.getElementById('daysGrid');
-    const sidePanel = document.getElementById('sidePanel');
-    const panelDate = document.getElementById('panelDate');
-    const panelBody = document.getElementById('panelBody');
-    const eventModal = document.getElementById('eventModal');
-    const eventForm = document.getElementById('eventForm');
-    const evTitle = document.getElementById('evTitle');
-    const evDate = document.getElementById('evDate');
-    const evAllDay = document.getElementById('evAllDay');
-    const timeRow = document.getElementById('timeRow');
-    const evStart = document.getElementById('evStart');
-    const evEnd = document.getElementById('evEnd');
-    const evRepeat = document.getElementById('evRepeat');
-    const evMemo = document.getElementById('evMemo');
-    const colorPicker = document.getElementById('colorPicker');
-    const deleteBtn = document.getElementById('deleteBtn');
-    const modalTitle = document.getElementById('modalTitle');
+    // アプリの状態
+    const state = {
+      today: new Date(),
+      viewYear: new Date().getFullYear(),
+      viewMonth: new Date().getMonth(), // 0-11
+      selectedDateStr: '', // 'YYYY-MM-DD'
+      events: [],
+      pendingDeleteId: null
+    };
 
-    function formatDate(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+    // DOM要素のキャッシュ
+    const el = {
+      currentMonthLabel: document.getElementById('current-month-label'),
+      calendarGrid: document.getElementById('calendar-grid'),
+      btnPrevMonth: document.getElementById('btn-prev-month'),
+      btnNextMonth: document.getElementById('btn-next-month'),
+      btnToday: document.getElementById('btn-today'),
+      btnQuickAdd: document.getElementById('btn-quick-add'),
+      btnInstall: document.getElementById('btn-install'),
+
+      // PCサイドパネル
+      desktopPanelDate: document.getElementById('desktop-panel-date'),
+      desktopPanelWeekday: document.getElementById('desktop-panel-weekday'),
+      desktopEventList: document.getElementById('desktop-event-list'),
+      desktopAddBtn: document.getElementById('desktop-add-btn'),
+
+      // スマホボトムシート
+      dayModalBackdrop: document.getElementById('day-modal-backdrop'),
+      mobileModalDate: document.getElementById('mobile-modal-date'),
+      mobileModalWeekday: document.getElementById('mobile-modal-weekday'),
+      mobileEventList: document.getElementById('mobile-event-list'),
+      mobileAddBtn: document.getElementById('mobile-add-btn'),
+      mobileCloseBtn: document.getElementById('mobile-close-btn'),
+
+      // 予定追加・編集フォームモーダル
+      eventFormBackdrop: document.getElementById('event-form-backdrop'),
+      eventForm: document.getElementById('event-form'),
+      formModalTitle: document.getElementById('form-modal-title'),
+      formCloseBtn: document.getElementById('form-close-btn'),
+      formCancelBtn: document.getElementById('form-cancel-btn'),
+      eventId: document.getElementById('event-id'),
+      eventTitle: document.getElementById('event-title'),
+      eventDate: document.getElementById('event-date'),
+      eventAllDay: document.getElementById('event-allday'),
+      timeInputsContainer: document.getElementById('time-inputs-container'),
+      eventStartTime: document.getElementById('event-start-time'),
+      eventEndTime: document.getElementById('event-end-time'),
+      eventRepeat: document.getElementById('event-repeat'),
+      colorPicker: document.getElementById('color-picker'),
+      eventMemo: document.getElementById('event-memo'),
+
+      // 削除確認モーダル
+      deleteModalBackdrop: document.getElementById('delete-modal-backdrop'),
+      deleteModalDesc: document.getElementById('delete-modal-desc'),
+      deleteCancelBtn: document.getElementById('delete-cancel-btn'),
+      deleteConfirmBtn: document.getElementById('delete-confirm-btn'),
+
+      // トースト
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toast-message')
+    };
+
+    /* ------------------------------------------------------------
+     * ユーティリティ関数
+     * ------------------------------------------------------------ */
+    function formatDateStr(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
-    function parseDate(str) {
-      const [y, m, d] = str.split('-').map(Number);
+    function parseDateStr(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
       return new Date(y, m - 1, d);
     }
 
-    function saveEvents() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    // 指定した日に該当する予定（繰り返し含む）を時間順で取得
-    function getEventsForDate(dateStr) {
-      const target = parseDate(dateStr);
-      const tY = target.getFullYear();
-      const tM = target.getMonth();
-      const tD = target.getDate();
-      const tDay = target.getDay();
+    function getColorConfig(colorId) {
+      return COLOR_OPTIONS.find(c => c.id === colorId) || COLOR_OPTIONS[0];
+    }
 
-      return events
-        .filter(ev => {
-          if (ev.date > dateStr) return false;
-          if (ev.date === dateStr) return true;
-          const start = parseDate(ev.date);
-          switch (ev.repeat) {
-            case 'daily':
-              return true;
-            case 'weekly':
-              return start.getDay() === tDay;
-            case 'monthly':
-              return start.getDate() === tD;
-            case 'yearly':
-              return start.getMonth() === tM && start.getDate() === tD;
-            default:
-              return false;
-          }
-        })
-        .sort((a, b) => {
-          if (a.allDay && !b.allDay) return -1;
-          if (!a.allDay && b.allDay) return 1;
-          if (a.allDay && b.allDay) return 0;
-          return (a.startTime || '').localeCompare(b.startTime || '');
-        });
+    let toastTimer;
+    function showToast(message) {
+      el.toastMessage.textContent = message;
+      el.toast.classList.remove('hidden');
+      el.toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.add('hidden');
+        el.toast.classList.remove('flex');
+      }, 2200);
+    }
+
+    /* ------------------------------------------------------------
+     * データ保存・読み込み (localStorage)
+     * ------------------------------------------------------------ */
+    function loadEvents() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state.events = JSON.parse(raw);
+        } else {
+          // 初回アクセス時のサンプル予定
+          const todayStr = formatDateStr(new Date());
+          state.events = [
+            {
+              id: 'sample-1',
+              title: 'カレンダーの使い方をチェック',
+              date: todayStr,
+              allDay: true,
+              startTime: '09:00',
+              endTime: '10:00',
+              repeat: 'none',
+              color: 'indigo',
+              memo: '日付をタップすると予定の追加・確認・編集・削除ができます。'
+            }
+          ];
+          saveEvents();
+        }
+      } catch (e) {
+        console.error('予定の読み込みに失敗しました:', e);
+        state.events = [];
+      }
+    }
+
+    function saveEvents() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.events));
+      } catch (e) {
+        console.error('予定の保存に失敗しました:', e);
+        showToast('保存に失敗しました（容量上限など）');
+      }
+    }
+
+    /* ------------------------------------------------------------
+     * 繰り返し予定を含めた「指定日の予定一覧」取得
+     * ------------------------------------------------------------ */
+    function getEventsForDate(targetDateStr) {
+      const targetDate = parseDateStr(targetDateStr);
+      const tMonth = targetDate.getMonth();
+      const tDay = targetDate.getDate();
+      const tWeekday = targetDate.getDay();
+
+      const matched = state.events.filter(ev => {
+        const evDate = parseDateStr(ev.date);
+        // 元の開始日より前の日付には表示しない
+        if (targetDate < evDate) return false;
+        if (ev.date === targetDateStr) return true;
+
+        switch (ev.repeat) {
+          case 'daily':
+            return true;
+          case 'weekly':
+            return evDate.getDay() === tWeekday;
+          case 'monthly':
+            return evDate.getDate() === tDay;
+          case 'yearly':
+            return evDate.getMonth() === tMonth && evDate.getDate() === tDay;
+          default:
+            return false;
+        }
+      });
+
+      // ソート: 終日を先頭に、その後は開始時間順
+      return matched.sort((a, b) => {
+        if (a.allDay && !b.allDay) return -1;
+        if (!a.allDay && b.allDay) return 1;
+        if (a.allDay && b.allDay) return a.title.localeCompare(b.title, 'ja');
+        return (a.startTime || '').localeCompare(b.startTime || '');
+      });
+    }
+
+    /* ------------------------------------------------------------
+     * 描画処理
+     * ------------------------------------------------------------ */
+    function renderColorPicker() {
+      el.colorPicker.innerHTML = COLOR_OPTIONS.map((c, idx) => `
+        <label class="cursor-pointer group relative" title="${c.name}">
+          <input type="radio" name="event-color" value="${c.id}" class="sr-only peer" ${idx === 0 ? 'checked' : ''}>
+          <div class="w-8 h-8 rounded-full ${c.bg} transition transform group-hover:scale-110 peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-slate-800 flex items-center justify-center">
+            <svg class="w-4 h-4 text-white opacity-0 peer-checked:opacity-100" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+            </svg>
+          </div>
+        </label>
+      `).join('');
     }
 
     function renderCalendar() {
-      monthTitle.textContent = `${currentYear}年 ${currentMonth + 1}月`;
-      daysGrid.innerHTML = '';
+      const year = state.viewYear;
+      const month = state.viewMonth;
+      el.currentMonthLabel.textContent = `${year}年 ${month + 1}月`;
 
-      const firstDay = new Date(currentYear, currentMonth, 1);
-      const lastDay = new Date(currentYear, currentMonth + 1, 0);
-      const startDayOfWeek = firstDay.getDay();
-      const totalDays = lastDay.getDate();
-      const todayStr = formatDate(today);
+      const firstDayOfMonth = new Date(year, month, 1);
+      const lastDayOfMonth = new Date(year, month + 1, 0);
+      const startWeekday = firstDayOfMonth.getDay();
+      const daysInMonth = lastDayOfMonth.getDate();
 
-      // 前月分
-      const prevLastDay = new Date(currentYear, currentMonth, 0).getDate();
-      for (let i = startDayOfWeek - 1; i >= 0; i--) {
-        const d = new Date(currentYear, currentMonth - 1, prevLastDay - i);
-        daysGrid.appendChild(createDayCell(d, true, todayStr));
-      }
+      const prevMonthLastDay = new Date(year, month, 0).getDate();
+      const todayStr = formatDateStr(state.today);
 
-      // 当月分
-      for (let day = 1; day <= totalDays; day++) {
-        const d = new Date(currentYear, currentMonth, day);
-        daysGrid.appendChild(createDayCell(d, false, todayStr));
-      }
+      const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+      const fragment = document.createDocumentFragment();
 
-      // 翌月分（7の倍数に揃える）
-      const remainder = (startDayOfWeek + totalDays) % 7;
-      if (remainder !== 0) {
-        const nextDays = 7 - remainder;
-        for (let i = 1; i <= nextDays; i++) {
-          const d = new Date(currentYear, currentMonth + 1, i);
-          daysGrid.appendChild(createDayCell(d, true, todayStr));
-        }
-      }
+      for (let i = 0; i < totalCells; i++) {
+        let cellDate;
+        let isCurrentMonth = true;
 
-      renderPanel();
-    }
-
-    function createDayCell(dateObj, isOtherMonth, todayStr) {
-      const dateStr = formatDate(dateObj);
-      const cell = document.createElement('div');
-      cell.className = 'day-cell';
-      if (isOtherMonth) cell.classList.add('other-month');
-      if (dateStr === todayStr) cell.classList.add('today');
-      if (dateStr === selectedDateStr) cell.classList.add('selected');
-      const dow = dateObj.getDay();
-      if (dow === 0) cell.classList.add('sun');
-      if (dow === 6) cell.classList.add('sat');
-
-      const num = document.createElement('div');
-      num.className = 'day-number';
-      num.textContent = dateObj.getDate();
-      cell.appendChild(num);
-
-      const evWrap = document.createElement('div');
-      evWrap.className = 'day-events';
-      const dayEvents = getEventsForDate(dateStr);
-      const maxShow = 3;
-
-      dayEvents.slice(0, maxShow).forEach(ev => {
-        const pill = document.createElement('div');
-        pill.className = 'event-pill';
-        pill.style.backgroundColor = ev.color || COLORS[0];
-        pill.textContent = ev.allDay ? ev.title : `${ev.startTime} ${ev.title}`;
-        evWrap.appendChild(pill);
-      });
-
-      if (dayEvents.length > maxShow) {
-        const more = document.createElement('div');
-        more.className = 'more-pill';
-        more.textContent = `他 ${dayEvents.length - maxShow} 件`;
-        evWrap.appendChild(more);
-      }
-
-      cell.appendChild(evWrap);
-      cell.addEventListener('click', () => {
-        selectedDateStr = dateStr;
-        if (isOtherMonth) {
-          currentYear = dateObj.getFullYear();
-          currentMonth = dateObj.getMonth();
-        }
-        renderCalendar();
-        sidePanel.classList.add('open');
-      });
-
-      return cell;
-    }
-
-    function renderPanel() {
-      const d = parseDate(selectedDateStr);
-      const weekNames = ['日', '月', '火', '水', '木', '金', '土'];
-      panelDate.textContent = `${d.getMonth() + 1}月${d.getDate()}日（${weekNames[d.getDay()]}）`;
-
-      const dayEvents = getEventsForDate(selectedDateStr);
-      panelBody.innerHTML = '';
-
-      if (dayEvents.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'empty-msg';
-        empty.textContent = 'この日の予定はありません';
-        panelBody.appendChild(empty);
-        return;
-      }
-
-      dayEvents.forEach(ev => {
-        const card = document.createElement('div');
-        card.className = 'event-card';
-        card.style.borderLeftColor = ev.color || COLORS[0];
-
-        const title = document.createElement('div');
-        title.className = 'event-card-title';
-        title.textContent = ev.title;
-        card.appendChild(title);
-
-        const meta = document.createElement('div');
-        meta.className = 'event-card-meta';
-        const timeSpan = document.createElement('span');
-        timeSpan.textContent = ev.allDay ? '終日' : `${ev.startTime || ''} 〜 ${ev.endTime || ''}`;
-        meta.appendChild(timeSpan);
-
-        if (ev.repeat && ev.repeat !== 'none') {
-          const badge = document.createElement('span');
-          badge.className = 'repeat-badge';
-          badge.textContent = `↻ ${REPEAT_LABELS[ev.repeat]}`;
-          meta.appendChild(badge);
-        }
-        card.appendChild(meta);
-
-        if (ev.memo) {
-          const memo = document.createElement('div');
-          memo.className = 'event-card-memo';
-          memo.textContent = ev.memo;
-          card.appendChild(memo);
+        if (i < startWeekday) {
+          cellDate = new Date(year, month - 1, prevMonthLastDay - startWeekday + i + 1);
+          isCurrentMonth = false;
+        } else if (i >= startWeekday + daysInMonth) {
+          cellDate = new Date(year, month + 1, i - (startWeekday + daysInMonth) + 1);
+          isCurrentMonth = false;
+        } else {
+          cellDate = new Date(year, month, i - startWeekday + 1);
         }
 
-        card.addEventListener('click', () => openModal(ev));
-        panelBody.appendChild(card);
-      });
-    }
+        const dateStr = formatDateStr(cellDate);
+        const dayNum = cellDate.getDate();
+        const weekday = cellDate.getDay();
+        const isToday = dateStr === todayStr;
+        const isSelected = dateStr === state.selectedDateStr;
+        const dayEvents = getEventsForDate(dateStr);
 
-    function renderColorPicker() {
-      colorPicker.innerHTML = '';
-      COLORS.forEach(c => {
-        const sw = document.createElement('div');
-        sw.className = 'color-swatch' + (c === selectedColor ? ' active' : '');
-        sw.style.backgroundColor = c;
-        sw.addEventListener('click', () => {
-          selectedColor = c;
-          renderColorPicker();
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `day-cell relative min-h-[76px] sm:min-h-[108px] p-1 sm:p-1.5 flex flex-col items-start justify-start text-left focus:outline-none focus:z-10 ${
+          isCurrentMonth ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/70 text-slate-400 hover:bg-slate-100/80'
+        } ${isSelected ? 'ring-2 ring-inset ring-brand-600 bg-brand-50/40 z-10' : ''}`;
+
+        cell.addEventListener('click', () => handleDateClick(dateStr));
+
+        // 日付番号のスタイル
+        let numClass = 'text-xs sm:text-sm font-semibold w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full mb-1';
+        if (isToday) {
+          numClass += ' bg-brand-600 text-white shadow-sm';
+        } else if (!isCurrentMonth) {
+          numClass += ' text-slate-400';
+        } else if (weekday === 0) {
+          numClass += ' text-rose-500';
+        } else if (weekday === 6) {
+          numClass += ' text-blue-500';
+        } else {
+          numClass += ' text-slate-700';
+        }
+
+        const topRow = document.createElement('div');
+        topRow.className = 'w-full flex items-center justify-between';
+        topRow.innerHTML = `<span class="${numClass}">${dayNum}</span>`;
+
+        if (dayEvents.length > 0 && window.innerWidth < 640) {
+          topRow.innerHTML += `<span class="text-[10px] font-bold text-slate-400 pr-0.5">${dayEvents.length}</span>`;
+        }
+        cell.appendChild(topRow);
+
+        // 予定プレビュー表示
+        const eventsContainer = document.createElement('div');
+        eventsContainer.className = 'w-full flex flex-col gap-0.5 overflow-hidden';
+
+        const maxVisible = 3;
+        const visibleEvents = dayEvents.slice(0, maxVisible);
+
+        // スマホ用ドット列
+        const dotsRow = document.createElement('div');
+        dotsRow.className = 'flex sm:hidden flex-wrap gap-1 px-1 mt-0.5';
+        dayEvents.slice(0, 5).forEach(ev => {
+          const color = getColorConfig(ev.color);
+          const dot = document.createElement('span');
+          dot.className = `w-1.5 h-1.5 rounded-full ${color.bg}`;
+          dotsRow.appendChild(dot);
         });
-        colorPicker.appendChild(sw);
-      });
+        eventsContainer.appendChild(dotsRow);
+
+        // タブレット/PC用カラーラベルのピル
+        visibleEvents.forEach(ev => {
+          const color = getColorConfig(ev.color);
+          const badge = document.createElement('div');
+          badge.className = `hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium truncate w-full ${color.light} ${color.text}`;
+          const timePrefix = ev.allDay ? '' : `<span class="opacity-75 text-[10px] shrink-0">${ev.startTime}</span>`;
+          badge.innerHTML = `${timePrefix}<span class="truncate">${escapeHtml(ev.title)}</span>`;
+          eventsContainer.appendChild(badge);
+        });
+
+        if (dayEvents.length > maxVisible) {
+          const more = document.createElement('div');
+          more.className = 'hidden sm:block text-[10px] font-semibold text-slate-500 pl-1';
+          more.textContent = `他${dayEvents.length - maxVisible}件`;
+          eventsContainer.appendChild(more);
+        }
+
+        cell.appendChild(eventsContainer);
+        fragment.appendChild(cell);
+      }
+
+      el.calendarGrid.innerHTML = '';
+      el.calendarGrid.appendChild(fragment);
+      renderSelectedDayEvents();
     }
 
-    function openModal(ev = null) {
-      if (ev) {
-        editingEventId = ev.id;
-        modalTitle.textContent = '予定を編集';
-        evTitle.value = ev.title;
-        evDate.value = ev.date;
-        evAllDay.checked = !!ev.allDay;
-        evStart.value = ev.startTime || '09:00';
-        evEnd.value = ev.endTime || '10:00';
-        evRepeat.value = ev.repeat || 'none';
-        evMemo.value = ev.memo || '';
-        selectedColor = ev.color || COLORS[0];
-        deleteBtn.style.display = 'inline-block';
+    function renderSelectedDayEvents() {
+      if (!state.selectedDateStr) return;
+
+      const dateObj = parseDateStr(state.selectedDateStr);
+      const dateLabel = `${dateObj.getFullYear()}年${dateObj.getMonth() + 1}月${dateObj.getDate()}日`;
+      const weekdayLabel = `${WEEKDAYS[dateObj.getDay()]}曜日`;
+
+      el.desktopPanelDate.textContent = dateLabel;
+      el.desktopPanelWeekday.textContent = weekdayLabel;
+      el.mobileModalDate.textContent = dateLabel;
+      el.mobileModalWeekday.textContent = weekdayLabel;
+
+      const dayEvents = getEventsForDate(state.selectedDateStr);
+
+      let html = '';
+      if (dayEvents.length === 0) {
+        html = `
+          <div class="text-center py-10 px-4 text-slate-400">
+            <svg class="w-12 h-12 mx-auto mb-2 opacity-40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            <p class="text-sm font-medium">この日の予定はありません</p>
+            <p class="text-xs mt-1">「追加」ボタンから予定を登録できます</p>
+          </div>
+        `;
       } else {
-        editingEventId = null;
-        modalTitle.textContent = '予定を追加';
-        evTitle.value = '';
-        evDate.value = selectedDateStr;
-        evAllDay.checked = false;
-        evStart.value = '09:00';
-        evEnd.value = '10:00';
-        evRepeat.value = 'none';
-        evMemo.value = '';
-        selectedColor = COLORS[0];
-        deleteBtn.style.display = 'none';
+        html = dayEvents.map(ev => {
+          const color = getColorConfig(ev.color);
+          const timeText = ev.allDay ? '終日' : `${ev.startTime} 〜 ${ev.endTime}`;
+          const repeatBadge = ev.repeat && ev.repeat !== 'none'
+            ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">
+                 <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                 ${REPEAT_LABELS[ev.repeat]}
+               </span>`
+            : '';
+
+          return `
+            <div class="group bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs hover:shadow-sm transition flex gap-3">
+              <div class="w-1.5 rounded-full ${color.bg} shrink-0"></div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="font-bold text-slate-900 text-sm sm:text-base break-words">${escapeHtml(ev.title)}</h4>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openEditModal('${ev.id}')" title="編集"
+                      class="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                      </svg>
+                    </button>
+                    <button type="button" onclick="openDeleteModal('${ev.id}')" title="削除"
+                      class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="flex items-center flex-wrap gap-2 mt-1.5">
+                  <span class="inline-flex items-center gap-1 text-xs font-semibold ${color.text} ${color.light} px-2 py-0.5 rounded-md">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    ${timeText}
+                  </span>
+                  ${repeatBadge}
+                </div>
+                ${ev.memo ? `<p class="text-xs text-slate-600 mt-2 whitespace-pre-wrap break-words bg-slate-50 rounded-lg p-2">${escapeHtml(ev.memo)}</p>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
       }
-      timeRow.style.display = evAllDay.checked ? 'none' : 'grid';
-      renderColorPicker();
-      eventModal.classList.add('open');
-      setTimeout(() => evTitle.focus(), 50);
+
+      el.desktopEventList.innerHTML = html;
+      el.mobileEventList.innerHTML = html;
     }
 
-    function closeModal() {
-      eventModal.classList.remove('open');
+    /* ------------------------------------------------------------
+     * イベントハンドラ・モーダル操作
+     * ------------------------------------------------------------ */
+    function handleDateClick(dateStr) {
+      state.selectedDateStr = dateStr;
+      const clickedDate = parseDateStr(dateStr);
+      if (clickedDate.getFullYear() !== state.viewYear || clickedDate.getMonth() !== state.viewMonth) {
+        state.viewYear = clickedDate.getFullYear();
+        state.viewMonth = clickedDate.getMonth();
+      }
+      renderCalendar();
+
+      if (window.innerWidth < 1024) {
+        el.dayModalBackdrop.classList.remove('hidden');
+      }
     }
 
-    // イベントリスナー
-    document.getElementById('prevMonthBtn').addEventListener('click', () => {
-      currentMonth--;
-      if (currentMonth < 0) {
-        currentMonth = 11;
-        currentYear--;
-      }
-      renderCalendar();
-    });
+    function closeMobileDayModal() {
+      el.dayModalBackdrop.classList.add('hidden');
+    }
 
-    document.getElementById('nextMonthBtn').addEventListener('click', () => {
-      currentMonth++;
-      if (currentMonth > 11) {
-        currentMonth = 0;
-        currentYear++;
-      }
-      renderCalendar();
-    });
+    function openAddModal(defaultDateStr) {
+      el.formModalTitle.textContent = '予定を追加';
+      el.eventId.value = '';
+      el.eventTitle.value = '';
+      el.eventDate.value = defaultDateStr || state.selectedDateStr || formatDateStr(state.today);
+      el.eventAllDay.checked = false;
+      el.timeInputsContainer.classList.remove('opacity-40', 'pointer-events-none');
+      el.eventStartTime.value = '09:00';
+      el.eventEndTime.value = '10:00';
+      el.eventRepeat.value = 'none';
+      el.eventMemo.value = '';
 
-    document.getElementById('todayBtn').addEventListener('click', () => {
-      currentYear = today.getFullYear();
-      currentMonth = today.getMonth();
-      selectedDateStr = formatDate(today);
-      renderCalendar();
-    });
+      const firstColor = el.colorPicker.querySelector('input[type="radio"]');
+      if (firstColor) firstColor.checked = true;
 
-    document.getElementById('openAddModalBtn').addEventListener('click', () => openModal(null));
-    document.getElementById('closePanelBtn').addEventListener('click', () => sidePanel.classList.remove('open'));
-    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
-    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
-    eventModal.addEventListener('click', (e) => {
-      if (e.target === eventModal) closeModal();
-    });
+      el.eventFormBackdrop.classList.remove('hidden');
+      el.eventFormBackdrop.classList.add('flex');
+      setTimeout(() => el.eventTitle.focus(), 100);
+    }
 
-    evAllDay.addEventListener('change', () => {
-      timeRow.style.display = evAllDay.checked ? 'none' : 'grid';
-    });
+    window.openEditModal = function(eventId) {
+      const ev = state.events.find(item => item.id === eventId);
+      if (!ev) return;
 
-    eventForm.addEventListener('submit', (e) => {
+      el.formModalTitle.textContent = '予定を編集';
+      el.eventId.value = ev.id;
+      el.eventTitle.value = ev.title;
+      el.eventDate.value = ev.date;
+      el.eventAllDay.checked = !!ev.allDay;
+      el.timeInputsContainer.classList.toggle('opacity-40', !!ev.allDay);
+      el.timeInputsContainer.classList.toggle('pointer-events-none', !!ev.allDay);
+      el.eventStartTime.value = ev.startTime || '09:00';
+      el.eventEndTime.value = ev.endTime || '10:00';
+      el.eventRepeat.value = ev.repeat || 'none';
+      el.eventMemo.value = ev.memo || '';
+
+      const colorInput = el.colorPicker.querySelector(`input[value="${ev.color || 'indigo'}"]`);
+      if (colorInput) colorInput.checked = true;
+
+      el.eventFormBackdrop.classList.remove('hidden');
+      el.eventFormBackdrop.classList.add('flex');
+    };
+
+    function closeFormModal() {
+      el.eventFormBackdrop.classList.add('hidden');
+      el.eventFormBackdrop.classList.remove('flex');
+    }
+
+    function handleFormSubmit(e) {
       e.preventDefault();
-      const title = evTitle.value.trim();
+
+      const id = el.eventId.value || `ev_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const title = el.eventTitle.value.trim();
       if (!title) return;
 
-      const data = {
-        id: editingEventId || Date.now().toString(),
+      const selectedColorEl = el.colorPicker.querySelector('input[name="event-color"]:checked');
+      const color = selectedColorEl ? selectedColorEl.value : 'indigo';
+
+      const newEvent = {
+        id,
         title,
-        date: evDate.value,
-        allDay: evAllDay.checked,
-        startTime: evAllDay.checked ? '' : evStart.value,
-        endTime: evAllDay.checked ? '' : evEnd.value,
-        repeat: evRepeat.value,
-        color: selectedColor,
-        memo: evMemo.value.trim()
+        date: el.eventDate.value,
+        allDay: el.eventAllDay.checked,
+        startTime: el.eventStartTime.value || '09:00',
+        endTime: el.eventEndTime.value || '10:00',
+        repeat: el.eventRepeat.value,
+        color,
+        memo: el.eventMemo.value.trim()
       };
 
-      if (editingEventId) {
-        const idx = events.findIndex(item => item.id === editingEventId);
-        if (idx !== -1) events[idx] = data;
+      const existingIdx = state.events.findIndex(ev => ev.id === id);
+      if (existingIdx >= 0) {
+        state.events[existingIdx] = newEvent;
+        showToast('予定を更新しました');
       } else {
-        events.push(data);
+        state.events.push(newEvent);
+        showToast('予定を追加しました');
       }
-
-      selectedDateStr = data.date;
-      const d = parseDate(data.date);
-      currentYear = d.getFullYear();
-      currentMonth = d.getMonth();
 
       saveEvents();
-      closeModal();
+
+      state.selectedDateStr = newEvent.date;
+      const d = parseDateStr(newEvent.date);
+      state.viewYear = d.getFullYear();
+      state.viewMonth = d.getMonth();
+
+      closeFormModal();
       renderCalendar();
-    });
-
-    deleteBtn.addEventListener('click', () => {
-      if (!editingEventId) return;
-      if (confirm('この予定を削除しますか？（繰り返し設定されている場合はすべての予定が削除されます）')) {
-        events = events.filter(item => item.id !== editingEventId);
-        saveEvents();
-        closeModal();
-        renderCalendar();
-      }
-    });
-
-    // 初期描画
-    renderCalendar();
-
-    // Service Worker 登録（PWA対応）
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js');
-      });
     }
 
-    // インストールボタン制御（Android / PC Chrome・Edge対応）
-    let deferredPrompt;
-    const installBtn = document.getElementById('installBtn');
+    window.openDeleteModal = function(eventId) {
+      const ev = state.events.find(item => item.id === eventId);
+      if (!ev) return;
+
+      state.pendingDeleteId = eventId;
+      if (ev.repeat && ev.repeat !== 'none') {
+        el.deleteModalDesc.textContent = `「${ev.title}」は繰り返し予定（${REPEAT_LABELS[ev.repeat]}）です。この予定をすべて削除しますか？`;
+      } else {
+        el.deleteModalDesc.textContent = `「${ev.title}」を削除します。この操作は取り消せません。`;
+      }
+
+      el.deleteModalBackdrop.classList.remove('hidden');
+      el.deleteModalBackdrop.classList.add('flex');
+    };
+
+    function closeDeleteModal() {
+      state.pendingDeleteId = null;
+      el.deleteModalBackdrop.classList.add('hidden');
+      el.deleteModalBackdrop.classList.remove('flex');
+    }
+
+    function confirmDelete() {
+      if (!state.pendingDeleteId) return;
+      state.events = state.events.filter(ev => ev.id !== state.pendingDeleteId);
+      saveEvents();
+      closeDeleteModal();
+      renderCalendar();
+      showToast('予定を削除しました');
+    }
+
+    /* ------------------------------------------------------------
+     * PWA: Service Worker 登録 & インストールボタン制御
+     * ------------------------------------------------------------ */
+    let deferredPrompt = null;
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.log('ServiceWorker registration skipped:', err);
+        });
+      });
+    }
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      installBtn.style.display = 'inline-block';
+      el.btnInstall.classList.remove('hidden');
+      el.btnInstall.classList.add('flex');
     });
 
-    installBtn.addEventListener('click', async () => {
+    el.btnInstall.addEventListener('click', async () => {
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === 'accepted') {
-        installBtn.style.display = 'none';
+        el.btnInstall.classList.add('hidden');
+        el.btnInstall.classList.remove('flex');
       }
       deferredPrompt = null;
     });
 
     window.addEventListener('appinstalled', () => {
-      installBtn.style.display = 'none';
+      el.btnInstall.classList.add('hidden');
+      el.btnInstall.classList.remove('flex');
+      showToast('アプリをインストールしました');
     });
+
+    /* ------------------------------------------------------------
+     * 初期化 & イベントリスナー登録
+     * ------------------------------------------------------------ */
+    function init() {
+      state.selectedDateStr = formatDateStr(state.today);
+      loadEvents();
+      renderColorPicker();
+      renderCalendar();
+
+      el.btnPrevMonth.addEventListener('click', () => {
+        state.viewMonth--;
+        if (state.viewMonth < 0) {
+          state.viewMonth = 11;
+          state.viewYear--;
+        }
+        renderCalendar();
+      });
+
+      el.btnNextMonth.addEventListener('click', () => {
+        state.viewMonth++;
+        if (state.viewMonth > 11) {
+          state.viewMonth = 0;
+          state.viewYear++;
+        }
+        renderCalendar();
+      });
+
+      el.btnToday.addEventListener('click', () => {
+        const now = new Date();
+        state.today = now;
+        state.viewYear = now.getFullYear();
+        state.viewMonth = now.getMonth();
+        state.selectedDateStr = formatDateStr(now);
+        renderCalendar();
+      });
+
+      el.btnQuickAdd.addEventListener('click', () => openAddModal(state.selectedDateStr));
+      el.desktopAddBtn.addEventListener('click', () => openAddModal(state.selectedDateStr));
+      el.mobileAddBtn.addEventListener('click', () => openAddModal(state.selectedDateStr));
+
+      el.mobileCloseBtn.addEventListener('click', closeMobileDayModal);
+      el.dayModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.dayModalBackdrop) closeMobileDayModal();
+      });
+
+      el.formCloseBtn.addEventListener('click', closeFormModal);
+      el.formCancelBtn.addEventListener('click', closeFormModal);
+      el.eventFormBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.eventFormBackdrop) closeFormModal();
+      });
+      el.eventForm.addEventListener('submit', handleFormSubmit);
+
+      el.eventAllDay.addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        el.timeInputsContainer.classList.toggle('opacity-40', checked);
+        el.timeInputsContainer.classList.toggle('pointer-events-none', checked);
+      });
+
+      el.deleteCancelBtn.addEventListener('click', closeDeleteModal);
+      el.deleteConfirmBtn.addEventListener('click', confirmDelete);
+      el.deleteModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.deleteModalBackdrop) closeDeleteModal();
+      });
+
+      let resizeTimer;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderCalendar, 150);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
 </html>
