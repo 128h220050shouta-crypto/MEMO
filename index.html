@@ -80,9 +80,145 @@
     .animate-fade-in {
       animation: fadeIn 0.2s ease-out forwards;
     }
+
+    /* インストール案内カード */
+    #install-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 440px;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.2);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      padding: 14px 16px;
+      z-index: 80;
+      box-sizing: border-box;
+      display: none;
+    }
+    #install-banner.is-visible {
+      display: block;
+    }
+    .install-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .install-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: #f1f5f9;
+      flex-shrink: 0;
+    }
+    .install-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #0f172a;
+    }
+    .install-desc {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: #475569;
+      line-height: 1.4;
+    }
+    .install-actions-top {
+      display: flex;
+      gap: 8px;
+    }
+    .install-actions-top button {
+      flex: 1;
+      height: 38px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+    .install-actions-top button:active {
+      opacity: 0.85;
+    }
+    #btn-install-close {
+      background: #e2e8f0;
+      color: #334155;
+    }
+    #btn-install {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+    #btn-install:disabled {
+      background: #a5b4fc;
+      cursor: not-allowed;
+    }
+    .install-actions-bottom {
+      margin-top: 8px;
+      text-align: center;
+    }
+    #btn-never-show {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    #btn-never-show:hover {
+      color: #334155;
+      background: #f8fafc;
+    }
+    .install-hint {
+      margin: 8px 0 0;
+      font-size: 11.5px;
+      color: #475569;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 8px 10px;
+      line-height: 1.45;
+      display: none;
+    }
+    .install-hint.is-visible {
+      display: block;
+    }
   </style>
 </head>
 <body class="bg-[#f8fafc] text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- インストール案内カード -->
+  <div id="install-banner" role="dialog" aria-live="polite" aria-label="アプリのインストール案内">
+    <div class="install-header">
+      <img
+        class="install-icon"
+        src="https://i.ibb.co/CpDTXXcM/icon-192.webp"
+        alt="マイカレンダー アプリアイコン"
+      />
+      <div>
+        <p class="install-title">アプリをインストールできます</p>
+        <p class="install-desc">ホーム画面やアプリ一覧からすばやく開けます。</p>
+      </div>
+    </div>
+
+    <div class="install-actions-top">
+      <button type="button" id="btn-install-close">閉じる</button>
+      <button type="button" id="btn-install">インストールする</button>
+    </div>
+
+    <div class="install-actions-bottom">
+      <button type="button" id="btn-never-show">今後表示しない</button>
+    </div>
+
+    <p id="install-hint" class="install-hint"></p>
+  </div>
 
   <!-- ヘッダー -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
@@ -117,10 +253,6 @@
 
       <!-- 右側アクションボタン群 -->
       <div class="flex items-center gap-2 shrink-0">
-        <!-- PWAインストールボタン（対応ブラウザのみ表示） -->
-        <button id="btn-install" class="hidden items-center gap-1 px-2.5 sm:px-3 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition">
-          ＋ アプリ化
-        </button>
         <!-- クイック追加ボタン -->
         <button id="btn-quick-add" class="flex items-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-xs sm:text-sm font-medium rounded-xl shadow-sm transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -373,7 +505,13 @@
       btnNextMonth: document.getElementById('btn-next-month'),
       btnToday: document.getElementById('btn-today'),
       btnQuickAdd: document.getElementById('btn-quick-add'),
+
+      // インストール案内カード
+      installBanner: document.getElementById('install-banner'),
+      btnInstallClose: document.getElementById('btn-install-close'),
       btnInstall: document.getElementById('btn-install'),
+      btnNeverShow: document.getElementById('btn-never-show'),
+      installHint: document.getElementById('install-hint'),
 
       // PCサイドパネル
       desktopPanelDate: document.getElementById('desktop-panel-date'),
@@ -884,9 +1022,73 @@
     }
 
     /* ------------------------------------------------------------
-     * PWA: Service Worker 登録 & インストールボタン制御
+     * PWA: Service Worker 登録 & インストール案内カード制御
      * ------------------------------------------------------------ */
+    const INSTALL_STORAGE_KEYS = {
+      NEVER_SHOW: 'my_calendar_install_never_show_v1',
+      INSTALLED: 'my_calendar_app_installed_v1'
+    };
+
     let deferredPrompt = null;
+
+    function isStandaloneMode() {
+      return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function isNeverShow() {
+      return localStorage.getItem(INSTALL_STORAGE_KEYS.NEVER_SHOW) === '1';
+    }
+
+    function setNeverShow(value) {
+      if (value) {
+        localStorage.setItem(INSTALL_STORAGE_KEYS.NEVER_SHOW, '1');
+      } else {
+        localStorage.removeItem(INSTALL_STORAGE_KEYS.NEVER_SHOW);
+      }
+    }
+
+    function setMarkedInstalled(value) {
+      if (value) {
+        localStorage.setItem(INSTALL_STORAGE_KEYS.INSTALLED, '1');
+      } else {
+        localStorage.removeItem(INSTALL_STORAGE_KEYS.INSTALLED);
+      }
+    }
+
+    function isIosSafari() {
+      const ua = window.navigator.userAgent;
+      const isIOS = /iP(hone|ad|od)/.test(ua);
+      const isWebKit = /WebKit/.test(ua);
+      const isCriOS = /CriOS/.test(ua);
+      const isFxiOS = /FxiOS/.test(ua);
+      return isIOS && isWebKit && !isCriOS && !isFxiOS;
+    }
+
+    function hideInstallBanner() {
+      el.installBanner.classList.remove('is-visible');
+      el.installHint.classList.remove('is-visible');
+      el.installHint.textContent = '';
+    }
+
+    function showInstallBanner() {
+      if (isStandaloneMode()) {
+        setMarkedInstalled(true);
+        hideInstallBanner();
+        return;
+      }
+      if (isNeverShow()) {
+        hideInstallBanner();
+        return;
+      }
+      if (deferredPrompt || isIosSafari()) {
+        setMarkedInstalled(false);
+        el.installBanner.classList.add('is-visible');
+      }
+    }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -899,24 +1101,52 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      el.btnInstall.classList.remove('hidden');
-      el.btnInstall.classList.add('flex');
+      setMarkedInstalled(false);
+      el.btnInstall.disabled = false;
+
+      if (!isNeverShow() && !isStandaloneMode()) {
+        el.installBanner.classList.add('is-visible');
+      }
     });
 
     el.btnInstall.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        el.btnInstall.classList.add('hidden');
-        el.btnInstall.classList.remove('flex');
+      if (deferredPrompt) {
+        el.btnInstall.disabled = true;
+        try {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') {
+            setMarkedInstalled(true);
+            hideInstallBanner();
+          } else {
+            el.btnInstall.disabled = false;
+          }
+        } catch (_) {
+          el.btnInstall.disabled = false;
+        }
+        deferredPrompt = null;
+      } else if (isIosSafari()) {
+        el.installHint.textContent = 'Safariの共有ボタン（□に↑）から「ホーム画面に追加」を選ぶとインストールできます。';
+        el.installHint.classList.add('is-visible');
+      } else {
+        el.installHint.textContent = 'ブラウザのメニュー（⋮ や共有アイコン）から「アプリをインストール」または「ホーム画面に追加」を選択してください。';
+        el.installHint.classList.add('is-visible');
       }
-      deferredPrompt = null;
+    });
+
+    el.btnInstallClose.addEventListener('click', () => {
+      hideInstallBanner();
+    });
+
+    el.btnNeverShow.addEventListener('click', () => {
+      setNeverShow(true);
+      hideInstallBanner();
     });
 
     window.addEventListener('appinstalled', () => {
-      el.btnInstall.classList.add('hidden');
-      el.btnInstall.classList.remove('flex');
+      setMarkedInstalled(true);
+      deferredPrompt = null;
+      hideInstallBanner();
       showToast('アプリをインストールしました');
     });
 
@@ -928,6 +1158,7 @@
       loadEvents();
       renderColorPicker();
       renderCalendar();
+      showInstallBanner();
 
       el.btnPrevMonth.addEventListener('click', () => {
         state.viewMonth--;
