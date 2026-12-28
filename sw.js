@@ -1,7 +1,8 @@
-self.addEventListener('install', (e) => {
+self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-self.addEventListener('fetch', (e) => {
-  // ネットワーク通信をそのまま通す
+self.addEventListener('fetch', (event) => {
+  // 通常のネットワークリクエストを通す
+  event.respondWith(fetch(event.request));
 });
